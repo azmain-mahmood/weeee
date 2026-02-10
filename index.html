@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Will You Be My Valentine? 💖</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: linear-gradient(135deg, #ffe0ec 0%, #ffd6e7 40%, #ffc8dd 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+  }
+
+  .hearts-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .heart-float {
+    position: absolute;
+    bottom: -60px;
+    opacity: 0;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) rotate(-10deg); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.3; }
+    100% { transform: translateY(-110vh) rotate(15deg); opacity: 0; }
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(214,51,132,0.18), 0 2px 8px rgba(0,0,0,0.06);
+    padding: 52px 48px 44px;
+    text-align: center;
+    max-width: 480px;
+    width: 90vw;
+    border: 1.5px solid rgba(255,200,221,0.7);
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+    color: #c9184a;
+    line-height: 1.25;
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    color: #e06b94;
+    margin-bottom: 36px;
+  }
+
+  .button-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 28px;
+    min-height: 54px;
+  }
+
+  .btn {
+    padding: 13px 36px;
+    font-family: 'Lato', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #yesBtn {
+    background: linear-gradient(135deg, #ff4d88, #c9184a);
+    color: #fff;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  #yesBtn:hover {
+    transform: scale(1.08);
+    box-shadow: 0 10px 28px rgba(201,24,74,0.35);
+  }
+
+  /* No button roams the full viewport */
+  #noBtn {
+    position: fixed;
+    z-index: 999;
+    background: #e8e8e8;
+    color: #888;
+    transform: translate(-50%, -50%);
+    transition: none !important;
+  }
+
+  /* Yes message */
+  #yesMessage {
+    display: none;
+    animation: heartPop 1.6s ease infinite alternate;
+  }
+  @keyframes heartPop {
+    from { transform: scale(1);    }
+    to   { transform: scale(1.06); }
+  }
+  .big-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+  #yesMessage h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: #c9184a;
+    margin-bottom: 8px;
+  }
+  #yesMessage p { font-size: 1.2rem; color: #e06b94; }
+</style>
+</head>
+<body>
+
+<div class="hearts-bg" id="heartsBg"></div>
+
+<div class="card">
+  <div id="questionContent">
+    <h1>Will You Be My Valentine? 💖</h1>
+    <p class="subtitle">🌸 💕 ✨</p>
+    <div class="button-row">
+      <button class="btn" id="yesBtn" onclick="sayYes()">Yes 💘</button>
+      <!-- Invisible placeholder so the card layout stays balanced -->
+      <div id="ph" style="width:130px;height:50px;flex-shrink:0;visibility:hidden;"></div>
+    </div>
+  </div>
+  <div id="yesMessage">
+    <div class="big-emoji">🌹🥳🌹</div>
+    <h2>Yayyyy!!! 💕</h2>
+    <p>You've made me the happiest person! ✨</p>
+  </div>
+</div>
+
+<!-- Lives outside the card so it can move anywhere on screen -->
+<button class="btn" id="noBtn">No 🙈</button>
+
+<!-- Hidden file input to load local video -->
+<input type="file" id="videoInput" accept="video/*" style="display:none;">
+
+<!-- Fallback notice if relative fetch is blocked -->
+<div id="videoNotice" style="
+  display:none;
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:1000;
+  background:rgba(255,255,255,0.92);
+  border:1.5px solid #ffb3c6;
+  border-radius:14px;
+  padding:12px 20px;
+  font-family:'Lato',sans-serif;
+  font-size:0.95rem;
+  color:#c9184a;
+  box-shadow:0 4px 20px rgba(201,24,74,0.15);
+  text-align:center;
+  cursor:pointer;
+" onclick="document.getElementById('videoInput').click()">
+  📁 Tap to load <strong>video.MP4</strong> for the surprise 💕
+</div>
+
+<!-- Video overlay shown when Yes is clicked -->
+<div id="videoOverlay" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:2000;
+  background:rgba(0,0,0,0.88);
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+">
+  <video id="loveVideo" controls autoplay playsinline style="
+    max-width:90vw;
+    max-height:85vh;
+    border-radius:16px;
+    box-shadow:0 0 60px rgba(255,100,150,0.5);
+  "></video>
+  <p style="color:#ffc8dd;margin-top:16px;font-family:'Lato',sans-serif;font-size:1rem;opacity:0.7;">
+    click outside to close
+  </p>
+</div>
+
+<script>
+  /* ── Floating hearts ─────────────────────────────────────── */
+  const heartsBg = document.getElementById('heartsBg');
+  const emojis   = ['💗','💖','💕','💓','❤️','🌸','✨'];
+  for (let i = 0; i < 18; i++) {
+    const h = document.createElement('span');
+    h.className   = 'heart-float';
+    h.textContent = emojis[i % emojis.length];
+    h.style.left  = (Math.random() * 100) + 'vw';
+    h.style.fontSize = (1 + Math.random() * 1.4) + 'rem';
+    const dur = 5 + Math.random() * 8;
+    h.style.animationDuration = dur + 's';
+    h.style.animationDelay   = -(Math.random() * dur) + 's';
+    heartsBg.appendChild(h);
+  }
+
+  /* ── Video ───────────────────────────────────────────────── */
+  const videoInput   = document.getElementById('videoInput');
+  const videoOverlay = document.getElementById('videoOverlay');
+  const loveVideo    = document.getElementById('loveVideo');
+  let   videoBlobURL = null;
+
+  /**
+   * loadVideo()
+   * 1. Tries to load video.MP4 from the same folder as this HTML file (works
+   *    when both files are in the same directory and opened via a local server
+   *    or drag-dropped together).
+   * 2. Falls back to a file picker if the browser blocks direct path access.
+   */
+  function loadVideo() {
+    // Try relative path first — works when HTML + video are in the same folder
+    fetch('video.MP4')
+      .then(res => {
+        if (!res.ok) throw new Error('not found');
+        return res.blob();
+      })
+      .then(blob => {
+        videoBlobURL = URL.createObjectURL(blob);
+        loveVideo.src = videoBlobURL;
+      })
+      .catch(() => {
+        // Relative fetch blocked or file missing — show picker as fallback
+        showPickerPrompt();
+      });
+  }
+
+  function showPickerPrompt() {
+    const notice = document.getElementById('videoNotice');
+    if (notice) notice.style.display = 'block';
+  }
+
+  videoInput.addEventListener('change', () => {
+    const file = videoInput.files[0];
+    if (!file) return;
+    if (videoBlobURL) URL.revokeObjectURL(videoBlobURL);
+    videoBlobURL = URL.createObjectURL(file);
+    loveVideo.src = videoBlobURL;
+    const notice = document.getElementById('videoNotice');
+    if (notice) notice.style.display = 'none';
+  });
+
+  // Close overlay when clicking the dark backdrop
+  videoOverlay.addEventListener('click', e => {
+    if (e.target === videoOverlay) {
+      loveVideo.pause();
+      videoOverlay.style.display = 'none';
+    }
+  });
+
+  // Kick off video load on page ready
+  window.addEventListener('load', () => setTimeout(loadVideo, 400));
+
+  /* ── Audio ───────────────────────────────────────────────── */
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  /**
+   * playSound(type)
+   *  'dodge' — quick little swoosh when No button escapes
+   *  'yes'   — cheerful ascending chime when Yes is clicked
+   *  'hover' — soft tick when cursor enters repulsion zone
+   */
+  function playSound(type) {
+    if (!audioCtx) return;
+    // Resume context if suspended (browser autoplay policy)
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+
+    if (type === 'dodge') {
+      // Short whoosh: filtered noise burst, pitch sweeps up
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.12, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(400, now);
+      filter.frequency.linearRampToValueAtTime(1800, now + 0.12);
+      filter.Q.value = 1.5;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start(now);
+
+    } else if (type === 'yes') {
+      // Cheerful 3-note ascending chime
+      const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+      notes.forEach((freq, i) => {
+        const osc  = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = now + i * 0.13;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.35, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.6);
+      });
+
+    } else if (type === 'hover') {
+      // Soft high tick
+      const osc  = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(900, now);
+      osc.frequency.exponentialRampToValueAtTime(600, now + 0.06);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+  }
+
+  /* ── Repulsion logic ─────────────────────────────────────── */
+  const noBtn = document.getElementById('noBtn');
+  const RADIUS = 180; // px — repulsion starts this far from the button centre
+
+  let noCx = 0; // current centre-x of noBtn (viewport coords)
+  let noCy = 0; // current centre-y of noBtn
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function applyPos() {
+    noBtn.style.left = noCx + 'px';
+    noBtn.style.top  = noCy + 'px';
+  }
+
+  // Align noBtn with the placeholder in the card
+  function parkNoBtn() {
+    const ph = document.getElementById('ph');
+    if (!ph) return;
+    const r = ph.getBoundingClientRect();
+    // Only park if the placeholder has real dimensions (layout painted)
+    if (r.width === 0) return;
+    noCx = r.left + r.width  / 2;
+    noCy = r.top  + r.height / 2;
+    applyPos();
+  }
+
+  let lastHover = 0;
+
+  function tryEscape(mx, my) {
+    const dx   = noCx - mx;
+    const dy   = noCy - my;
+    const dist = Math.hypot(dx, dy);
+    if (dist < RADIUS && dist > 0) {
+      // Soft tick when first entering the radius zone (throttled to once per 300ms)
+      const now = Date.now();
+      if (dist < RADIUS && now - lastHover > 300) {
+        playSound('hover');
+        lastHover = now;
+      }
+      const hw = noBtn.offsetWidth  / 2 || 65;
+      const hh = noBtn.offsetHeight / 2 || 25;
+      const minX = hw + 8, maxX = window.innerWidth  - hw - 8;
+      const minY = hh + 8, maxY = window.innerHeight - hh - 8;
+
+      const angle = Math.atan2(dy, dx);
+      const jump  = RADIUS - dist + 60;
+
+      let newX = noCx + Math.cos(angle) * jump;
+      let newY = noCy + Math.sin(angle) * jump;
+
+      // Detect if we'd hit a wall and slide along it instead
+      const hitLeft  = newX < minX;
+      const hitRight = newX > maxX;
+      const hitTop   = newY < minY;
+      const hitBot   = newY > maxY;
+
+      if (hitLeft || hitRight) {
+        // Clamp X to wall, use full jump magnitude for Y slide
+        newX = clamp(newX, minX, maxX);
+        // Slide vertically away — direction based on cursor relative position
+        newY = noCy + (my < noCy ? -1 : 1) * jump;
+      }
+      if (hitTop || hitBot) {
+        // Clamp Y to wall, use full jump magnitude for X slide
+        newY = clamp(newY, minY, maxY);
+        newX = noCx + (mx < noCx ? -1 : 1) * jump;
+        // Re-clamp X in case corner
+        newX = clamp(newX, minX, maxX);
+      }
+
+      noCx = clamp(newX, minX, maxX);
+      noCy = clamp(newY, minY, maxY);
+      applyPos();
+      playSound('dodge');
+    }
+  }
+
+  /* ── Init: wait for full paint so getBoundingClientRect is accurate ── */
+  function init() {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        parkNoBtn();
+      });
+    });
+  }
+  if (document.readyState === 'complete') {
+    init();
+  } else {
+    window.addEventListener('load', init);
+  }
+
+  window.addEventListener('resize', parkNoBtn);
+
+  document.addEventListener('mousemove', e => tryEscape(e.clientX, e.clientY));
+  document.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    tryEscape(t.clientX, t.clientY);
+  }, { passive: true });
+
+  /* ── Yes ─────────────────────────────────────────────────── */
+  function sayYes() {
+    playSound('yes');
+    document.getElementById('questionContent').style.display = 'none';
+    noBtn.style.display = 'none';
+    document.getElementById('yesMessage').style.display = 'block';
+    document.body.style.background = 'linear-gradient(135deg, #feb47b, #ff7e5f)';
+
+    // Play video if one was loaded
+    if (videoBlobURL) {
+      videoOverlay.style.display = 'flex';
+      loveVideo.play().catch(() => {}); // catch autoplay policy silently
+    }
+  }
+</script>
+</body>
+</html>
